@@ -1,5 +1,5 @@
 'use strict';
-/* أوضة الفرجة — host side. Desktop Chromium only: it is the side that shares. */
+/* سينما السلاحف — host side. Desktop Chromium only: it is the side that shares. */
 (function () {
   const $ = (sel) => document.querySelector(sel);
   const logEl = $('#log');
@@ -13,9 +13,22 @@
       (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820));
   // broker mode: the room lives on a public signaling server, so no local server is needed
   // (this is the mode the phone and the packaged app use)
-  const BROKER =
+  let BROKER =
     new URLSearchParams(location.search).get('broker') === '1' ||
     !/^https?:$/.test(location.protocol);
+
+  // if no local server answers, the page is being served from somewhere static (GitHub Pages,
+  // the app bundle): the broker is the only way to find a guest, so switch to it on its own
+  async function detectMode() {
+    if (BROKER) return;
+    try {
+      const res = await fetch('api/info', { cache: 'no-store' });
+      if (!res.ok) BROKER = true;
+    } catch {
+      BROKER = true;
+    }
+    if (BROKER) log('no local server here: broker mode');
+  }
   let desktopAudio = false; // system audio can be captured with the screen (Windows only)
 
   const state = {
@@ -651,6 +664,7 @@
   /* ------------------------------------------------------------------- boot */
 
   async function boot() {
+    await detectMode();
     await WR.loadTurn();
 
     if (DESKTOP) {

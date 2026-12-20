@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-512 -512 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="shell" x1="-0.6" y1="-1" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#ffdf8a"/>
+      <stop offset="0.55" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#d99a2b"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="-0.4" y1="-1" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#7bf0a5"/>
+      <stop offset="1" stop-color="#2f9e5f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- flippers, behind the shell -->
+  <g fill="url(#skin)">
+    <ellipse cx="-300" cy="-150" rx="86" ry="56" transform="rotate(-32 -300 -150)"/>
+    <ellipse cx="300" cy="-150" rx="86" ry="56" transform="rotate(32 300 -150)"/>
+    <ellipse cx="-268" cy="210" rx="78" ry="50" transform="rotate(28 -268 210)"/>
+    <ellipse cx="268" cy="210" rx="78" ry="50" transform="rotate(-28 268 210)"/>
+  </g>
+
+  <!-- head -->
+  <g>
+    <circle cx="0" cy="-356" r="104" fill="#0b1017"/>
+      <circle cx="0" cy="-356" r="96" fill="url(#skin)"/>
+    <circle cx="-34" cy="-378" r="17" fill="#0b1017"/>
+    <circle cx="34" cy="-378" r="17" fill="#0b1017"/>
+  </g>
+
+  <!-- shell: the film reel -->
+  <circle cx="0" cy="0" r="308" fill="#b87f1f"/>
+    <circle cx="0" cy="0" r="300" fill="url(#shell)"/>
+  <g fill="#0b1017">
+    <circle cx="0" cy="-182" r="70"/>
+    <circle cx="158" cy="-91" r="70"/>
+    <circle cx="158" cy="91" r="70"/>
+    <circle cx="0" cy="182" r="70"/>
+    <circle cx="-158" cy="91" r="70"/>
+    <circle cx="-158" cy="-91" r="70"/>
+  </g>
+  <circle cx="0" cy="0" r="86" fill="#0b1017"/>
+  <circle cx="0" cy="0" r="34" fill="#ffd166"/>
+</svg>

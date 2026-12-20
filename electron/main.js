@@ -1,6 +1,6 @@
 'use strict';
 /**
- * أوضة الفرجة — desktop shell (Electron).
+ * سينما السلاحف — desktop shell (Electron).
  *
  * The web app is the app. This file only does the things a browser page cannot:
  *   1. runs the signaling server inside the app (so there is no "npm install" and no terminal),
@@ -16,7 +16,7 @@ const { app, BrowserWindow, Menu, desktopCapturer, ipcMain, powerSaveBlocker, se
 const path = require('node:path');
 const { start } = require('../server.js');
 
-const APP_TITLE = 'أوضة الفرجة';
+const APP_TITLE = 'سينما السلاحف';
 const BG = '#0b1017';
 
 let mainWindow = null;
@@ -120,7 +120,7 @@ function openGuestWindow(code) {
   const win = new BrowserWindow({
     width: 900,
     height: 700,
-    title: 'أوضة الفرجة — نافذة تجربة (ضيف)',
+    title: 'سينما السلاحف — نافذة تجربة (ضيف)',
     backgroundColor: '#000000',
     autoHideMenuBar: true,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),

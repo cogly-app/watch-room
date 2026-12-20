@@ -25,8 +25,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: OdetElFarga-windows-x64
-          path: dist/OdetElFarga-win-x64.zip
+          name: TurtlesCinema-windows-x64
+          path: dist/TurtlesCinema-win-x64.zip
           if-no-files-found: error
 
   android:

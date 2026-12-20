@@ -1,12 +1,12 @@
 'use strict';
-/* أوضة الفرجة — guest side. Any modern mobile or desktop browser: it only receives. */
+/* سينما السلاحف — guest side. Any modern mobile or desktop browser: it only receives. */
 (function () {
   const $ = (sel) => document.querySelector(sel);
   const logEl = $('#log');
 
   const state = { code: null, token: null, es: null, transport: null, broker: null };
   // broker mode: the two sides meet through a public signaling server, no local server needed
-  const BROKER =
+  let BROKER =
     new URLSearchParams(location.search).get('broker') === '1' ||
     !/^https?:$/.test(location.protocol);
 
@@ -210,7 +210,20 @@
 
   /* ------------------------------------------------------------------- boot -- */
 
+  async function detectMode() {
+    if (BROKER) return;
+    try {
+      const res = await fetch('api/info', { cache: 'no-store' });
+      if (!res.ok) BROKER = true;
+    } catch {
+      BROKER = true;
+    }
+  }
+
   function boot() {
+    detectMode().then(() => {
+      if (BROKER) log('no local server here: broker mode');
+    });
     WR.loadTurn().catch(() => {});
 
     if (isIOS()) {

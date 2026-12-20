@@ -1,9 +1,9 @@
 {
   "name": "odat-el-farga",
-  "productName": "Odet El Farga",
+  "productName": "Turtles Cinema",
   "version": "0.2.0",
   "private": true,
-  "description": "أوضة الفرجة — host shares a screen or a local film, guests watch in any browser",
+  "description": "سينما السلاحف — host shares a screen or a local film, guests watch in any browser",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",

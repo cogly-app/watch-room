@@ -1,6 +1,6 @@
 'use strict';
 /**
- * أوضة الفرجة — signaling + static server.
+ * سينما السلاحف — signaling + static server.
  * Zero dependencies (node:http only). Run: node server.js
  *
  * The server never touches the film: it only introduces the machines to each other.
@@ -376,7 +376,7 @@ function start({ port = PORT, bind = BIND, open = false, quiet = false } = {}) {
       const actual = server.address().port;
       if (!quiet) {
         console.log('');
-        console.log('  أوضة الفرجة شغالة');
+        console.log('  سينما السلاحف شغالة');
         console.log(`  الهوست (نفس الجهاز):   http://localhost:${actual}/`);
         for (const ip of lanIps()) console.log(`  الضيف (نفس الشبكة):    http://${ip}:${actual}/`);
         console.log('');

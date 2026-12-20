@@ -6,8 +6,9 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/icon"
-        android:label="أوضة الفرجة"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="سينما السلاحف"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
 

@@ -15,7 +15,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-const OUT_NAME = 'OdetElFarga';
+const OUT_NAME = 'TurtlesCinema';
 const KEEP_LOCALES = new Set(['en-US.pak', 'ar.pak']);
 
 function sh(cmd, args, opts = {}) {
@@ -49,11 +49,11 @@ async function main() {
     prune: true,
     icon: path.join(ROOT, 'build', 'icon.ico'),
     appVersion: require(path.join(ROOT, 'package.json')).version,
-    appCopyright: 'أوضة الفرجة',
+    appCopyright: 'سينما السلاحف',
     win32metadata: {
       CompanyName: 'Abdelfattah Khaled',
-      FileDescription: 'أوضة الفرجة — شارك شاشتك أو فيلم من جهازك',
-      ProductName: 'أوضة الفرجة',
+      FileDescription: 'سينما السلاحف — شارك شاشتك أو فيلم من جهازك',
+      ProductName: 'سينما السلاحف',
       InternalName: OUT_NAME,
       OriginalFilename: OUT_NAME + '.exe',
     },
