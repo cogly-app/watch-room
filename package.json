@@ -1,0 +1,27 @@
+{
+  "name": "odat-el-farga",
+  "productName": "Odet El Farga",
+  "version": "0.2.0",
+  "private": true,
+  "description": "أوضة الفرجة — host shares a screen or a local film, guests watch in any browser",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "web": "node server.js",
+    "test": "node test/signaling.test.mjs",
+    "test:browser": "node test/browser.e2e.mjs",
+    "build:win": "node build/make-win.cjs",
+    "build:web": "node build/make-web.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2",
+    "puppeteer-core": "^24.0.0"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.5"
+  }
+}

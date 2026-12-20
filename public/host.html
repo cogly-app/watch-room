@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>أوضة الفرجة — الهوست</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="row" style="justify-content:space-between">
+      <h1>أنا الهوست</h1>
+      <span class="status" id="status" data-tone="idle">لسه مفتحتش أوضة</span>
+    </div>
+
+    <div class="card" id="setupCard">
+      <h2>افتح أوضة</h2>
+      <div class="row">
+        <label class="muted" for="capacity">عدد الضيوف</label>
+        <select id="capacity">
+          <option value="1" selected>١ (واحد بس)</option>
+          <option value="2">٢</option>
+          <option value="3">٣</option>
+          <option value="4">٤</option>
+        </select>
+        <button class="primary" id="open">افتح الأوضة</button>
+      </div>
+      <p class="muted" style="margin:12px 0 0" id="capacityHint">
+        كل ضيف زيادة = نسخة كاملة من الفيلم طالعة من جهازك. شوف جدول الباندويدث في الـ README قبل ما تختار ٤.
+      </p>
+    </div>
+
+    <div id="roomUI" hidden>
+      <div class="card">
+        <div class="row" style="justify-content:space-between; align-items:flex-start">
+          <div>
+            <p class="muted" style="margin:0 0 4px">الكود</p>
+            <div class="code-big" id="code">····</div>
+          </div>
+          <div style="flex:1 1 320px; min-width:260px">
+            <p class="muted" style="margin:0 0 6px">رابط الضيف</p>
+            <div class="copyrow">
+              <input type="text" id="link" readonly value="..." />
+              <button id="copyLink">انسخ</button>
+            </div>
+            <p class="muted" id="lanRow" style="margin:8px 0 0">
+              على نفس الواي فاي: <a id="lanLink" href="#">—</a>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <button class="primary" id="shareScreen">شاركي الشاشة</button>
+          <button id="pickFile">شغّل فيلم من جهازي</button>
+          <button class="primary" id="pickFileMobile" hidden>شغّل فيلم من التليفون</button>
+          <button class="danger" id="stopShare" disabled>اقطع المشاركة</button>
+          <button class="danger" id="closeRoom">اقفل الأوضة</button>
+          <input type="file" id="file" accept="video/*" hidden />
+          <span class="muted">الجودة</span>
+          <select id="quality">
+            <option value="1500000">توفير · ١.٥ ميجا</option>
+            <option value="3000000" selected>عادي · ٣ ميجا</option>
+            <option value="5000000">عالي · ٥ ميجا</option>
+          </select>
+        </div>
+        <p class="muted" id="shareHint" style="margin:12px 0 0">
+          «شاركي الشاشة» بتفتح قائمة المتصفح: اختار <b>تاب</b> الفيلم وعلّم على <b>مشاركة صوت التاب</b>،
+          أو اختار <b>الشاشة كلها</b> وعلّم على <b>مشاركة صوت النظام</b> (ويندوز). من غير علامة الصوت، الضيف هيشوف من غير صوت.
+        </p>
+        <p class="muted" id="desktopHint" hidden style="margin:12px 0 0">
+          «شاركي الشاشة» بتفتحلك قائمة الشاشات والنوافذ جوه التطبيق، وصوت الجهاز كله بيتبعت مع الشاشة
+          على ويندوز. أو الأسهل: <b>شغّل فيلم من جهازي</b> — الصوت بيطلع من الفيلم نفسه من غير أي إعدادات.
+          أول مرة ويندوز هيسألك عن الفايروول: علّم على الشبكات الخاصة ودوس Allow، عشان الضيف اللي على نفس الواي فاي يقدر يدخل.
+        </p>
+        <div class="warn" id="mobileNote" hidden>
+          التليفون مش بيسجّل شاشته، فمن التليفون الطريق هو <b>«شغّل فيلم من التليفون»</b>: تختار فيلم من ذاكرة التليفون،
+          هو بيشتغل عندك بالصوت، والصوت والصورة بيتبعتوا للضيوف. سيب الصفحة مفتوحة والشاشة منوّرة.
+        </div>
+        <div class="row" id="desktopRow" hidden style="margin-top:12px">
+          <button id="testGuest">افتح نافذة ضيف للتجربة</button>
+          <span class="muted">نافذة تانية على نفس الجهاز، عشان تجرّب قبل ما تبعت الكود لحد.</span>
+        </div>
+        <div class="warn" id="audioWarn" hidden>
+          المشاركة دي من غير صوت. اقفلها وشارك تاني وعلّم على مربع الصوت.
+        </div>
+        <div class="warn" id="browserWarn" hidden></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">الضيف</h2>
+          <span class="muted mono" id="stats"></span>
+        </div>
+        <ul class="guests" id="guests"></ul>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">اللي شغال دلوقتي</h2>
+          <span class="muted mono" id="sourceInfo"></span>
+        </div>
+        <div class="stage" style="margin-top:12px">
+          <video id="preview" muted playsinline></video>
+        </div>
+        <p class="muted" style="margin:10px 0 0">ده اللي بيتبعت للضيوف بالظبط. لو مش باين هنا، مش هيبان عندهم.</p>
+        <!-- source player for "شغّل فيلم من جهازي": kept rendered but off-screen so the browser keeps decoding it -->
+        <video id="filePlayer" playsinline class="srcvideo"></video>
+      </div>
+    </div>
+
+    <details class="card">
+      <summary>سجل التشغيل (لو حاجة مش شغالة)</summary>
+      <pre class="log" id="log"></pre>
+    </details>
+  </div>
+
+  <div class="modal" id="picker" hidden>
+    <div class="modal-box">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">اختار تشارك إيه</h2>
+        <button id="pickerCancel">إلغاء</button>
+      </div>
+      <p class="muted" id="pickerNote" style="margin:10px 0 0"></p>
+      <div class="sources" id="sources"></div>
+    </div>
+  </div>
+
+  <script src="rtc.js"></script>
+  <script src="transport.js"></script>
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="broker.js"></script>
+  <script src="host.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.abdelfattah.watchroom'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.abdelfattah.watchroom'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        debug {
+            // debug-signed on purpose: installs on any phone without a keystore or a secret
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
+
+// the app is the same web page: copy it into the apk's assets before every build
+tasks.register('copyWeb', Copy) {
+    from rootProject.file('../public')
+    into layout.projectDirectory.dir('src/main/assets/www')
+}
+tasks.named('preBuild').configure { dependsOn 'copyWeb' }

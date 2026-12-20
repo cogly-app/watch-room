@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>أوضة الفرجة — الضيف</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="row topbar" style="justify-content:space-between">
+      <h1>الضيف</h1>
+      <span class="status" id="status" data-tone="idle">مستني</span>
+    </div>
+
+    <div class="card" id="joinCard">
+      <div class="row joinrow">
+        <input id="codeInput" class="code" type="text" inputmode="latin" maxlength="6" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <input id="nameInput" type="text" placeholder="اسمك (اختياري)" maxlength="40" />
+        <button class="primary" id="join">ادخل الأوضة</button>
+      </div>
+      <p class="muted" id="joinError" style="color:#ffb4b4"></p>
+    </div>
+
+    <div class="card" id="stageCard" hidden>
+      <div class="stage">
+        <video id="remote" playsinline autoplay webkit-playsinline></video>
+        <button class="tap" id="tap" hidden>دوس هنا للتشغيل</button>
+        <div class="overlay">
+          <span class="mono" id="stats"></span>
+          <div class="row">
+            <button id="exitCinema" class="ghost" hidden>رجوع</button>
+            <button id="fs">شاشة كاملة</button>
+          </div>
+        </div>
+      </div>
+      <div class="row controls" id="controls">
+        <div class="row" id="volRow">
+          <span class="muted">الصوت</span>
+          <input type="range" id="vol" min="0" max="1" step="0.05" value="1" />
+        </div>
+        <span class="muted" id="volNote" hidden>الصوت من أزرار التليفون</span>
+      </div>
+    </div>
+
+    <details class="card">
+      <summary>سجل التشغيل</summary>
+      <pre class="log" id="log"></pre>
+    </details>
+  </div>
+
+  <script src="rtc.js"></script>
+  <script src="transport.js"></script>
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="broker.js"></script>
+  <script src="guest.js"></script>
+</body>
+</html>
