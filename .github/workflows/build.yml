@@ -40,7 +40,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # The action's default package list includes the old 'tools' package, which the
+      # current SDK repository no longer serves (sdkmanager exits 1). Ask for the exact
+      # packages the build needs instead.
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
       - uses: gradle/actions/setup-gradle@v3
         with:
