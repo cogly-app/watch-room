@@ -89,6 +89,10 @@ node test/browser.e2e.mjs         # متصفح حقيقي: هوست + ضيفين
 node test/electron.e2e.cjs        # التطبيق نفسه على شاشة افتراضية: ملف بصوت + مشاركة شاشة
 node test/mobile.e2e.cjs          # هوست وضيف بمقاسات تليفون ولمس: المسار العادي + canvas
 node test/broker.e2e.cjs          # الاتصال عن طريق البروكر العام بدل السيرفر المحلي
+node test/static.e2e.cjs          # استضافة ساكنة (زي Pages) + البروكر، من غير أي سيرفر
+node test/apk-check.cjs           # كل لينك في الصفحات لازم يكون ملف موجود جوه الـAPK
+
+cd android && gradle testDebugUnitTest   # يشغّل WebViewAssetLoader الحقيقي على أصول التطبيق
 ```
 
 ## اللي التليفون مش قادر عليه

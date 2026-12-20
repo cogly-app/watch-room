@@ -68,7 +68,8 @@
     document.getElementById('go').addEventListener('click', go);
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
     input.addEventListener('input', () => { input.value = input.value.toUpperCase(); });
-    document.getElementById('hostLink').href = '/host' + (BROKER ? '?broker=1' : '');
+    // relative to this page: works on a local server, on Pages, and inside the app bundle
+    document.getElementById('hostLink').href = new URL('host.html', location.href).href + (BROKER ? '?broker=1' : '');
     if (pre.length === 4) setTimeout(go, 150);
   </script>
 </body>

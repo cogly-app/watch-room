@@ -172,7 +172,7 @@
       const info = await fetch('/api/info').then((r) => r.json());
       const lan = (info.lanIps || [])[0];
       if (lan) {
-        const url = 'http://' + lan + ':' + info.port + '/guest?code=' + room.code;
+        const url = 'http://' + lan + ':' + info.port + '/guest.html?code=' + room.code;
         $('#lanLink').textContent = url;
         $('#lanLink').href = url;
       } else {
