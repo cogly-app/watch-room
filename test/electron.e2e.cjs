@@ -143,7 +143,8 @@ async function main() {
     await waitFor(() => host.$eval('#code', (e) => /^[A-Z2-9]{4}$/.test(e.textContent)), 15000, 'room code');
     const code = await host.$eval('#code', (e) => e.textContent.trim());
     const link = await host.$eval('#link', (e) => e.value);
-    const port = new URL(link).port;
+    if (/127\.0\.0\.1|localhost/.test(link)) problems.push('localhost link handed to the host: ' + link);
+    const port = link ? new URL(link).port : String(desktopInfo && desktopInfo.port);
     results.room = { code, link };
 
     // 2a. the in-app guest window
@@ -178,13 +179,13 @@ async function main() {
     const chromeGuest = await chrome.newPage();
     await chromeGuest.setViewport({ width: 1000, height: 760 });
     chromeGuest.on('pageerror', (e) => problems.push('chrome guest pageerror: ' + e.message));
-    await chromeGuest.goto(`http://127.0.0.1:${port}/guest`, { waitUntil: 'domcontentloaded' });
+    await chromeGuest.goto(`http://127.0.0.1:${port}/guest.html`, { waitUntil: 'domcontentloaded' });
     await chromeGuest.evaluate((c) => {
       document.querySelector('#nameInput').value = 'Chrome guest';
       document.querySelector('#codeInput').value = c;
     }, code);
     await chromeGuest.click('#join');
-    await waitFor(() => chromeGuest.$eval('#stageCard', (e) => !e.hidden), 15000, 'chrome guest joined');
+    await waitFor(() => chromeGuest.$eval('#waitCard', (e) => !e.hidden), 25000, 'chrome guest waiting for the stream');
 
     await waitFor(async () => {
       const names = await host.$$eval('#guests li b', (els) => els.map((e) => e.textContent));

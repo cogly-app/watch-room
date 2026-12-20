@@ -43,13 +43,17 @@
             <div class="code-big" id="code">····</div>
           </div>
           <div style="flex:1 1 320px; min-width:260px">
-            <p class="muted" style="margin:0 0 6px">رابط الضيف</p>
-            <div class="copyrow">
-              <input type="text" id="link" readonly value="..." />
+            <p class="muted" style="margin:0 0 6px" id="linkLabel">رابط الضيف</p>
+            <div class="copyrow" id="linkRow" hidden>
+              <input type="text" id="link" readonly value="" />
               <button id="copyLink">انسخ</button>
             </div>
-            <p class="muted" id="lanRow" style="margin:8px 0 0">
-              على نفس الواي فاي: <a id="lanLink" href="#">—</a>
+            <p class="muted" id="noLinkNote" hidden style="margin:0; line-height:1.9">
+              ابعت <b>الكود</b> اللي فوق لوحده. لينك عام لسه مفيش — الضيف بيفتح صفحة «سينما السلاحف»،
+              يدوس «أنا الضيف»، ويكتب الكود.
+            </p>
+            <p class="muted" id="lanRow" hidden style="margin:8px 0 0">
+              نفس الواي فاي بس: <a id="lanLink" href="#">—</a>
             </p>
           </div>
         </div>
@@ -135,6 +139,7 @@
   <script src="rtc.js"></script>
   <script src="transport.js"></script>
   <script src="vendor/peerjs.min.js"></script>
+  <script src="config.js"></script>
   <script src="broker.js"></script>
   <script src="host.js"></script>
 </body>

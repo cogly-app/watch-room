@@ -21,11 +21,20 @@
 
     <div class="card" id="joinCard">
       <div class="row joinrow">
-        <input id="codeInput" class="code" type="text" inputmode="latin" maxlength="6" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <input id="codeInput" class="codebox" type="text" placeholder="الكود أو الصق اللينك" autocomplete="off" autocapitalize="characters" spellcheck="false" />
         <input id="nameInput" type="text" placeholder="اسمك (اختياري)" maxlength="40" />
         <button class="primary" id="join">ادخل الأوضة</button>
       </div>
       <p class="muted" id="joinError" style="color:#ffb4b4"></p>
+    </div>
+
+    <div class="card" id="waitCard" hidden>
+      <div class="waiting">
+        <p class="muted" style="margin:0 0 6px">الأوضة</p>
+        <div class="code-big" id="waitCode">····</div>
+        <p class="muted" id="waitText" style="margin:16px 0 0">مستني الهوست يبدأ الفيلم...</p>
+        <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
     </div>
 
     <div class="card" id="stageCard" hidden>

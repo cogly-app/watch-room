@@ -13,22 +13,6 @@
       (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820));
   // broker mode: the room lives on a public signaling server, so no local server is needed
   // (this is the mode the phone and the packaged app use)
-  let BROKER =
-    new URLSearchParams(location.search).get('broker') === '1' ||
-    !/^https?:$/.test(location.protocol);
-
-  // if no local server answers, the page is being served from somewhere static (GitHub Pages,
-  // the app bundle): the broker is the only way to find a guest, so switch to it on its own
-  async function detectMode() {
-    if (BROKER) return;
-    try {
-      const res = await fetch('api/info', { cache: 'no-store' });
-      if (!res.ok) BROKER = true;
-    } catch {
-      BROKER = true;
-    }
-    if (BROKER) log('no local server here: broker mode');
-  }
   let desktopAudio = false; // system audio can be captured with the screen (Windows only)
 
   const state = {
@@ -154,54 +138,7 @@
 
   async function openRoom() {
     const capacity = Number($('#capacity').value) || 1;
-    if (BROKER) return openBrokerRoom(capacity);
-    const room = await WR.post('/api/room', { capacity });
-    state.code = room.code;
-    state.token = room.token;
-    state.capacity = room.capacity;
-
-    $('#setupCard').hidden = true;
-    $('#roomUI').hidden = false;
-    $('#code').textContent = room.code;
-    if (DESKTOP) $('#testGuest').disabled = false;
-
-    // works on a local server, on GitHub Pages under a subpath, and inside the app
-    const guestPage = new URL('guest.html', location.href).href;
-    $('#link').value = guestPage + '?code=' + room.code;
-    try {
-      const info = await fetch('/api/info').then((r) => r.json());
-      const lan = (info.lanIps || [])[0];
-      if (lan) {
-        const url = 'http://' + lan + ':' + info.port + '/guest.html?code=' + room.code;
-        $('#lanLink').textContent = url;
-        $('#lanLink').href = url;
-      } else {
-        $('#lanRow').hidden = true;
-      }
-    } catch {
-      $('#lanRow').hidden = true;
-    }
-
-    state.transport = Transport.hostMesh({
-      send: sendMsg,
-      iceServers: WR.iceServers,
-      onPeerState(id, connState) {
-        const guest = state.guests.get(id);
-        if (!guest) return;
-        guest.state = connState;
-        renderGuests();
-        log('peer ' + id + ': ' + connState);
-        if (connState === 'connected') setStatus('شغال. الصورة واصلة.', 'ok');
-        if (connState === 'failed') setStatus('واحد من الضيوف فشل اتصاله. جرّب تشارك تاني، أو حط TURN.', 'bad');
-      },
-      onStats: applyStats,
-    });
-
-    openEvents();
-    renderGuests();
-    state.transport.setBitrate(Number($('#quality').value) || 3_000_000).catch(() => {});
-    setStatus('الأوضة مفتوحة. مستني الضيوف.', 'wait');
-    log('room ' + room.code + ' created, capacity ' + room.capacity);
+    await openBrokerRoom(capacity);
   }
 
   /** broker mode: pick a code, open the peer, hand out the same links */
@@ -215,20 +152,53 @@
     $('#code').textContent = code;
     if (DESKTOP) $('#testGuest').disabled = false;
 
-    const guestPage = new URL('guest.html', location.href).href;
-    const query = '?broker=1&code=' + code;
-    $('#link').value = guestPage + query;
+    // What the host can actually hand to a guest:
+    //   1. the published page (config.js) once it exists — that one works from anywhere,
+    //   2. otherwise the LAN address of this machine, labelled as same-Wi-Fi only,
+    //   3. otherwise nothing at all: a 127.0.0.1 link is useless to anyone else, so the code
+    //      stands on its own and the page says so.
+    const APP_ORIGIN = 'https://appassets.androidplatform.net';
+    const publicBase = String(window.WR_PUBLIC_BASE || '').trim().replace(/\/+$/, '');
+    const loopback = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|::1)$/i.test(location.hostname);
+    let lanUrl = '';
     try {
-      const info = await fetch('/api/info').then((r) => r.json());
+      const info = await fetch('api/info', { cache: 'no-store' }).then((r) => r.json());
       const lan = (info.lanIps || [])[0];
-      if (lan) {
-        const url = 'http://' + lan + ':' + info.port + query;
-        $('#lanLink').textContent = url;
-        $('#lanLink').href = url;
-      } else {
-        $('#lanRow').hidden = true;
-      }
+      if (lan) lanUrl = 'http://' + lan + ':' + info.port + '/guest.html?code=' + code;
     } catch {
+      /* no local server here */
+    }
+
+    let shareLink = '';
+    let shareLabel = '';
+    if (publicBase) {
+      shareLink = publicBase + '/guest.html?code=' + code;
+      shareLabel = 'رابط الضيف (يشتغل من أي مكان)';
+    } else if (location.origin === APP_ORIGIN) {
+      shareLink = '';
+    } else if (loopback) {
+      shareLink = lanUrl;
+      shareLabel = 'رابط الضيف (نفس الواي فاي بس)';
+    } else if (/^https?:$/.test(location.protocol)) {
+      shareLink = new URL('guest.html', location.href).href + '?code=' + code;
+      shareLabel = 'رابط الضيف (نفس الشبكة بس)';
+    }
+
+    if (shareLink) {
+      $('#link').value = shareLink;
+      $('#linkRow').hidden = false;
+      $('#noLinkNote').hidden = true;
+      $('#linkLabel').textContent = shareLabel;
+    } else {
+      $('#linkRow').hidden = true;
+      $('#noLinkNote').hidden = false;
+      $('#linkLabel').textContent = 'ابعت الكود';
+    }
+    // a link that only works on this network says so in plain words, next to the code
+    if (shareLink && !publicBase) {
+      $('#lanRow').hidden = false;
+      $('#lanRow').textContent = 'اللينك ده بيشتغل بس لو الضيف على نفس الواي فاي. لو هو في مكان تاني، ابعتله الكود لوحده.';
+    } else {
       $('#lanRow').hidden = true;
     }
 
@@ -241,13 +211,27 @@
       onError: (err) => {
         const type = (err && err.type) || 'error';
         log('broker error: ' + type + ' ' + ((err && err.message) || ''));
-        if (type === 'unavailable-id') setStatus('الكود ده محجوز. اقفل وافتح أوضة تانية.', 'bad');
-        else if (type === 'network' || type === 'server-error') setStatus('البروكر مش رادّ. جرّب تاني بعد شوية.', 'bad');
+        if (type === 'unavailable-id') {
+          // that code is still taken on the broker: take another one and open again
+          setStatus('الكود ده محجوز، بجيب كود تاني...', 'work');
+          if (state.broker) state.broker.close();
+          setTimeout(() => openBrokerRoom(capacity), 400);
+        } else if (type === 'network' || type === 'server-error' || type === 'socket-error') {
+          setStatus('سيرفر التوصيل مش رادّ. جرّب تاني بعد شوية.', 'bad');
+        }
       },
       onGuest: (id, name) => {
-        log('guest ' + id + ' joined (broker)');
+        log('guest ' + id + ' joined');
         addGuest(id, name);
         setStatus('حد دخل الأوضة.', 'work');
+      },
+      onPeerState: (id, connState) => {
+        const guest = state.guests.get(id);
+        if (!guest) return;
+        guest.state = connState;
+        renderGuests();
+        if (connState === 'connected') setStatus('شغال. الصورة واصلة.', 'ok');
+        if (connState === 'failed') setStatus('واحد من الضيوف فشل اتصاله. جرّب تشارك تاني.', 'bad');
       },
       onGuestLeft: (id) => {
         removeGuest(id);
@@ -269,107 +253,59 @@
     setStatus('بفتح الأوضة على البروكر...', 'work');
   }
 
-  function openEvents() {
-    if (state.es) state.es.close();
-    const es = new EventSource('/api/events?code=' + encodeURIComponent(state.code) + '&token=' + state.token);
-    state.es = es;
-    es.onmessage = (ev) => {
-      let msg;
-      try {
-        msg = JSON.parse(ev.data);
-      } catch {
-        return;
-      }
-      try {
-        onEvent(msg.type, msg.data);
-      } catch (err) {
-        log('event ' + msg.type + ' failed: ' + err.message);
-      }
-    };
-    es.onerror = () => {
-      if (state.es === es) setStatus('الاتصال بالسيرفر اتقطع. بحاول أرجع...', 'bad');
-    };
-  }
+  /* ---------------------------------------------------------------- sources */
 
-  function onEvent(type, data) {
-    if (type !== 'ice') log('← ' + type + (data && data.from ? ' (' + data.from + ')' : ''));
-
-    if (type === 'hello') {
-      // a reconnect: re-attach every guest the server still holds
-      for (const guest of data.guests || []) addGuest(guest.guestId, guest.name);
-      return;
-    }
-    if (type === 'guest-joined') {
-      log('guest ' + data.guestId + ' joined');
-      addGuest(data.guestId, data.name);
-      setStatus('حد دخل الأوضة.', 'work');
-      return;
-    }
-    if (type === 'guest-left') {
-      removeGuest(data.guestId);
-      setStatus('ضيف خرج.', 'wait');
-      return;
-    }
-    if (type === 'answer' || type === 'ice') {
-      if (state.transport) state.transport.signal(data.from, type, data).catch(() => {});
-      return;
-    }
-  }
-
-  /* ------------------------------------------------------- desktop picker --- */
-
+  // the desktop app's own source picker: the system dialog cannot hand back the source
+  // id, so we list screens and windows ourselves and pick before asking for the stream
   let pickerResolve = null;
 
-  /** ask the shell for screens and windows, and let the host pick one */
   function pickSource() {
-    return new Promise((resolve) => {
-      const box = $('#picker');
-      const list = $('#sources');
-      list.textContent = '';
-      $('#pickerNote').textContent = desktopAudio
-        ? 'صوت الجهاز كله هيتبعت مع اللي تختاره، فسيّب صوت الفيلم طالع عادي.'
-        : 'الصورة بس هتتبعت. الصوت من الشاشة مش مدعوم على النظام ده — استخدم «شغّل فيلم من جهازي» لو محتاج صوت.';
-      box.hidden = false;
-      pickerResolve = (value) => {
-        box.hidden = true;
-        pickerResolve = null;
-        resolve(value);
-      };
-
-      window.wrDesktop
-        .listSources()
-        .then((sources) => {
-          if (!sources.length) {
-            $('#pickerNote').textContent = 'مفيش شاشة ولا نافذة تتشارك.';
-            return;
-          }
-          for (const src of sources) {
-            const button = document.createElement('button');
-            button.className = 'source';
-            button.type = 'button';
-            if (src.thumbnail) {
+    const box = $('#sources');
+    box.textContent = '';
+    return window.wrDesktop
+      .listSources()
+      .then((list) => {
+        if (!list || !list.length) {
+          setStatus('مفيش شاشة أو نافذة أقدر أشاركها. جرّب تاني.', 'bad');
+          return null;
+        }
+        $('#pickerNote').textContent = 'اختار الشاشة أو النافذة اللي عايز الضيوف يشوفوها.';
+        return new Promise((resolve) => {
+          pickerResolve = (value) => {
+            pickerResolve = null;
+            $('#picker').hidden = true;
+            box.textContent = '';
+            resolve(value);
+          };
+          for (const source of list) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'source';
+            if (source.thumbnail) {
               const img = document.createElement('img');
-              img.src = src.thumbnail;
+              img.src = source.thumbnail;
               img.alt = '';
-              button.appendChild(img);
+              btn.appendChild(img);
             }
             const name = document.createElement('span');
-            name.textContent = src.name;
+            name.textContent = source.name || 'شاشة';
+            btn.appendChild(name);
             const kind = document.createElement('span');
             kind.className = 'kind';
-            kind.textContent = src.kind === 'screen' ? 'الشاشة كلها' : 'نافذة';
-            button.append(name, kind);
-            button.addEventListener('click', () => pickerResolve && pickerResolve(src));
-            list.appendChild(button);
+            kind.textContent = source.kind === 'screen' ? 'شاشة كاملة' : 'نافذة';
+            btn.appendChild(kind);
+            btn.addEventListener('click', () => pickerResolve && pickerResolve(source));
+            box.appendChild(btn);
           }
-        })
-        .catch((err) => {
-          $('#pickerNote').textContent = 'مش قادر أجيب قائمة الشاشات: ' + err.message;
+          $('#picker').hidden = false;
         });
-    });
+      })
+      .catch((err) => {
+        log('source list failed: ' + err.message);
+        setStatus('مش قادر أجيب قايمة الشاشات: ' + err.message, 'bad');
+        return null;
+      });
   }
-
-  /* ---------------------------------------------------------------- sources */
 
   function useStream(stream, mode) {
     stopCurrentStream();
@@ -664,7 +600,6 @@
   /* ------------------------------------------------------------------- boot */
 
   async function boot() {
-    await detectMode();
     await WR.loadTurn();
 
     if (DESKTOP) {
@@ -744,8 +679,6 @@
       if (state.broker) {
         state.broker.close();
         if (state.statsTimer) clearInterval(state.statsTimer);
-      } else {
-        await WR.post('/api/close', { code: state.code, token: state.token }).catch(() => {});
       }
       if (state.es) state.es.close();
       location.href = 'index.html';

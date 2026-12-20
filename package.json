@@ -11,7 +11,9 @@
     "test": "node test/signaling.test.mjs",
     "test:browser": "node test/browser.e2e.mjs",
     "build:win": "node build/make-win.cjs",
-    "build:web": "node build/make-web.cjs"
+    "build:web": "node build/make-web.cjs",
+    "sync:www": "node build/sync-www.cjs",
+    "build:apk": "node build/sync-www.cjs"
   },
   "engines": {
     "node": ">=18"

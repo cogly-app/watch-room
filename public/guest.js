@@ -6,9 +6,6 @@
 
   const state = { code: null, token: null, es: null, transport: null, broker: null };
   // broker mode: the two sides meet through a public signaling server, no local server needed
-  let BROKER =
-    new URLSearchParams(location.search).get('broker') === '1' ||
-    !/^https?:$/.test(location.protocol);
 
   // phones: the film takes the whole screen, no page chrome to scroll past
   const isPhone = () =>
@@ -46,107 +43,105 @@
     );
   }
 
+  /** nothing to watch yet: the room code and a plain "waiting" message, never an empty player */
+  function showWaiting(text) {
+    leaveCinema();
+    const video = $('#remote');
+    video.srcObject = null;
+    $('#stageCard').hidden = true;
+    $('#waitCard').hidden = false;
+    $('#waitCode').textContent = state.code || '····';
+    $('#waitText').textContent = text || 'مستني الهوست يبدأ الفيلم...';
+  }
+
   function showStream(stream) {
     const video = $('#remote');
     if (video.srcObject !== stream) video.srcObject = stream;
+    $('#waitCard').hidden = true;
+    $('#stageCard').hidden = false;
     enterCinema();
     video.play().then(hideTap).catch(showTap);
   }
 
   function joinFailed(message) {
     joining = false;
+    leaveCinema();
     $('#joinCard').hidden = false;
+    $('#waitCard').hidden = true;
     $('#stageCard').hidden = true;
     $('#joinError').textContent = message;
     setStatus('مش دخلت', 'bad');
   }
 
-  /** broker mode: no local server, the room is just a peer id on the public broker */
-  function joinThroughBroker(code, name) {
-    $('#joinCard').hidden = true;
-    $('#stageCard').hidden = false;
-    if (isPhone()) enterCinema();
-    setStatus('بدخل...', 'work');
-    state.broker = Broker.guest({
-      code,
-      name,
-      onStream: (stream) => {
-        setStatus('شغال.', 'ok');
-        showStream(stream);
-      },
-      onState: (connState) => log('broker peer: ' + connState),
-      onEnd: () => setStatus('الهوست قطع المشاركة.', 'wait'),
-      onError: (type) => {
-        if (type === 'room-not-found') joinFailed('الكود غلط، أو الأوضة اتقفلت.');
-        else if (type === 'broker-down') joinFailed('سيرفر التوصيل مش رادّ. جرّب تاني بعد شوية.');
-        else joinFailed('حصل خطأ: ' + type);
-      },
-    });
-    log('broker join ' + code);
+  /* the guest may paste the code, or the whole link the host sent */
+  function parseCode(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return '';
+    const fromQuery = text.match(/[?&]code=([A-Za-z0-9]{4,8})/);
+    if (fromQuery) return fromQuery[1].toUpperCase();
+    const plain = text.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (plain.length === 4) return plain;
+    const tail = text.match(/([A-Za-z0-9]{4})\s*$/);
+    return tail ? tail[1].toUpperCase() : plain.slice(0, 4);
   }
 
   /* ------------------------------------------------------------------ join --- */
 
   let joining = false;
 
-  async function join() {
+  function join() {
     if (joining) return; // a double tap must not open two connections
-    const code = ($('#codeInput').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (code.length < 4) {
-      $('#joinError').textContent = 'الكود أربع حروف.';
+    const code = parseCode($('#codeInput').value);
+    if (code.length !== 4) {
+      $('#joinError').textContent = 'الكود ٤ حروف — أو الصق اللينك اللي الهوست بعتهولك.';
       return;
     }
     joining = true;
+    $('#joinError').textContent = '';
     setStatus('بدخل...', 'work');
-    if (BROKER) {
-      joinThroughBroker(code, ($('#nameInput').value || '').trim());
-      return;
-    }
-    try {
-      const res = await WR.post('/api/join', { code, name: ($('#nameInput').value || '').trim() });
-      state.code = code;
-      state.token = res.token;
+    log('join ' + code);
+    joinRoom(code, ($('#nameInput').value || '').trim());
+  }
 
-      $('#joinCard').hidden = true;
-      $('#stageCard').hidden = false;
-      if (isPhone()) enterCinema();
+  function joinRoom(code, name) {
+    $('#joinCard').hidden = true;
+    $('#stageCard').hidden = true;
+    state.code = code;
+    showWaiting('مستني الهوست يبدأ الفيلم...');
 
-      state.transport = Transport.guestMesh({
-        send: sendMsg,
-        iceServers: WR.iceServers,
-        onState(connState) {
-          log('pc: ' + connState);
-          if (connState === 'connected') setStatus('شغال.', 'ok');
-          if (connState === 'failed') setStatus('الاتصال فشل. استنى الهوست يشارك تاني.', 'bad');
-          if (connState === 'disconnected') setStatus('الاتصال اتقطع...', 'bad');
-        },
-        onStats({ kbps, width, height, fps }) {
-          const parts = [];
-          if (width) parts.push(width + '×' + height);
-          if (fps) parts.push(Math.round(fps) + ' fps');
-          if (kbps) parts.push(kbps >= 1000 ? (kbps / 1000).toFixed(1) + ' Mbps' : kbps + ' kbps');
-          $('#stats').textContent = parts.join(' · ');
-        },
-        onStream: showStream,
-        onEnd() {
-          setStatus('الهوست قطع المشاركة.', 'wait');
-        },
-      });
+    let settled = false;
+    let timer = null;
+    const done = () => {
+      settled = true;
+      if (timer) clearTimeout(timer);
+    };
 
-      openEvents();
-      setStatus('دخلت. مستني الهوست يشارك.', 'wait');
-      log('joined ' + code + ' as ' + res.guestId);
-    } catch (err) {
-      const msg =
-        err.message === 'room-not-found'
-          ? 'الكود غلط، أو الأوضة اتقفلت.'
-          : err.message === 'room-full'
-            ? 'الأوضة كاملة.'
-            : 'حصل خطأ: ' + err.message;
-      $('#joinError').textContent = msg;
-      setStatus('مش دخلت', 'bad');
-      joining = false;
-    }
+    state.broker = Broker.guest({
+      code,
+      name,
+      onStream: (stream) => {
+        done();
+        setStatus('شغال.', 'ok');
+        showStream(stream);
+      },
+      onState: (connState) => log('peer: ' + connState),
+      onEnd: () => {
+        setStatus('الهوست قطع المشاركة.', 'wait');
+        showWaiting('الهوست قطع المشاركة. لو رجع يشارك هتظهر الصورة لوحدها.');
+      },
+      onError: (type) => {
+        done();
+        if (type === 'room-not-found') joinFailed('مفيش أوضة بالكود ده. اتأكد من الكود أو اللينك.');
+        else if (type === 'broker-down') joinFailed('سيرفر التوصيل مش رادّ دلوقتي. جرّب تاني بعد شوية.');
+        else joinFailed('مش قادر أدخل الأوضة (' + type + ').');
+      },
+    });
+
+    // the broker answers in seconds: if nothing happens at all, say so instead of spinning
+    timer = setTimeout(() => {
+      if (settled) return;
+      joinFailed('مفيش رد من الأوضة. اتأكد إن الهوست فاتح الأوضة والنت شغال.');
+    }, 15000);
   }
 
   function openEvents() {
@@ -210,21 +205,7 @@
 
   /* ------------------------------------------------------------------- boot -- */
 
-  async function detectMode() {
-    if (BROKER) return;
-    try {
-      const res = await fetch('api/info', { cache: 'no-store' });
-      if (!res.ok) BROKER = true;
-    } catch {
-      BROKER = true;
-    }
-  }
-
   function boot() {
-    detectMode().then(() => {
-      if (BROKER) log('no local server here: broker mode');
-    });
-    WR.loadTurn().catch(() => {});
 
     if (isIOS()) {
       $('#volRow').hidden = true;
@@ -232,16 +213,14 @@
     }
     $('#exitCinema').addEventListener('click', leaveCinema);
 
-    const pre = (new URLSearchParams(location.search).get('code') || '').toUpperCase();
+    const pre = new URLSearchParams(location.search).get('code') || '';
     if (pre) $('#codeInput').value = pre;
 
     $('#join').addEventListener('click', join);
     $('#codeInput').addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter') join();
     });
-    $('#codeInput').addEventListener('input', () => {
-      $('#codeInput').value = $('#codeInput').value.toUpperCase();
-    });
+
 
     $('#tap').addEventListener('click', () => {
       $('#remote').play().then(hideTap).catch(() => {});
@@ -265,7 +244,7 @@
       if (!document.hidden && video.srcObject) video.play().then(hideTap).catch(() => {});
     });
 
-    if (pre.length === 4) join();
+    if (pre && parseCode(pre).length === 4) join();
   }
 
   boot();

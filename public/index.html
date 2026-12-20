@@ -32,7 +32,7 @@
         <h2>أنا الضيف</h2>
         <p class="muted">اكتب الكود اللي الهوست باعتهولك. أي متصفح حديث شغال، تليفون أو كمبيوتر.</p>
         <div class="row">
-          <input id="code" class="code" type="text" inputmode="latin" maxlength="6" placeholder="ABCD" autocomplete="off" spellcheck="false" />
+          <input id="code" class="codebox" type="text" placeholder="الكود أو الصق اللينك" autocomplete="off" spellcheck="false" />
           <button class="primary" id="go">ادخل</button>
         </div>
         <p class="muted" id="err" style="color:#ffb4b4"></p>
@@ -51,25 +51,23 @@
   <script>
     const params = new URLSearchParams(location.search);
     // keep broker mode across the pages (it is the default when the page is not on a server)
-    const BROKER = params.get('broker') === '1' || !/^https?:$/.test(location.protocol);
-    const bq = BROKER ? 'broker=1&' : '';
     const pre = (params.get('code') || '').toUpperCase();
     const input = document.getElementById('code');
     if (pre) input.value = pre;
 
     function go() {
-      const code = input.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (code.length < 4) {
-        document.getElementById('err').textContent = 'الكود أربع حروف.';
+      // a code or the whole link: the guest page works out which
+      const raw = input.value.trim();
+      if (!raw) {
+        document.getElementById('err').textContent = 'اكتب الكود، أو الصق اللينك اللي وصلك.';
         return;
       }
-      location.href = 'guest.html?' + bq + 'code=' + encodeURIComponent(code);
+      location.href = 'guest.html?code=' + encodeURIComponent(raw);
     }
     document.getElementById('go').addEventListener('click', go);
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-    input.addEventListener('input', () => { input.value = input.value.toUpperCase(); });
     // relative to this page: works on a local server, on Pages, and inside the app bundle
-    document.getElementById('hostLink').href = new URL('host.html', location.href).href + (BROKER ? '?broker=1' : '');
+    document.getElementById('hostLink').href = new URL('host.html', location.href).href;
     if (pre.length === 4) setTimeout(go, 150);
   </script>
 </body>

@@ -101,16 +101,17 @@ async function run(base, browser, mode) {
   await waitFor(() => host.$eval('#code', (e) => /^[A-Z2-9]{4}$/.test(e.textContent)), 15000, 'room code');
   const code = await host.$eval('#code', (e) => e.textContent.trim());
   const link = await host.$eval('#link', (e) => e.value);
-  const port = new URL(link).port;
+  if (/127\.0\.0\.1|localhost/.test(link)) problems.push('localhost link handed to the host: ' + link);
+  const port = link ? new URL(link).port : String(PORT);
 
   const guest = await makePhone(browser, { ua: IPHONE_UA, width: 390, height: 844, name: mode + ' guest' });
-  await guest.goto(`http://127.0.0.1:${port}/guest`, { waitUntil: 'domcontentloaded' });
+  await guest.goto(`http://127.0.0.1:${port}/guest.html`, { waitUntil: 'domcontentloaded' });
   await guest.evaluate((c) => {
     document.querySelector('#codeInput').value = c;
     document.querySelector('#nameInput').value = 'ضيف موبايل';
   }, code);
   await guest.click('#join');
-  await waitFor(() => guest.$eval('#stageCard', (e) => !e.hidden), 15000, 'guest joined');
+  await waitFor(() => guest.$eval('#waitCard', (e) => !e.hidden), 25000, 'guest waiting for the stream');
 
   // the phone host picks a film from storage
   // a hidden tab defers loading the film: the host tab has to be the visible one

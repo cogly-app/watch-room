@@ -57,7 +57,7 @@ window.Broker = (function () {
   /* -------------------------------------------------------------------- host -- */
 
   function host(opts) {
-    const { code, onGuest, onGuestLeft, onReady, onError } = opts;
+    const { code, onGuest, onGuestLeft, onReady, onError, onPeerState } = opts;
     const peer = new Peer(PREFIX + code, { debug: 0 });
     const conns = new Map(); // guestId -> DataConnection
     const calls = new Map(); // guestId -> MediaConnection
@@ -76,6 +76,11 @@ window.Broker = (function () {
           conns.set(conn.peer, conn);
           onGuest && onGuest(conn.peer, msg.name || 'ضيف');
           if (stream) callGuest(conn.peer);
+        } else if (msg.type === 'bye') {
+          conns.delete(conn.peer);
+          endCall(conn.peer);
+          last.delete(conn.peer);
+          onGuestLeft && onGuestLeft(conn.peer);
         }
       });
       const gone = () => {
@@ -125,8 +130,13 @@ window.Broker = (function () {
       }
       if (!call) return;
       calls.set(id, call);
+      const pc = call.peerConnection;
+      if (pc && onPeerState) {
+        pc.addEventListener('connectionstatechange', () => onPeerState(id, pc.connectionState));
+      }
       call.on('close', () => {
         if (calls.get(id) === call) calls.delete(id);
+        if (onPeerState) onPeerState(id, 'closed');
       });
       call.on('error', () => {});
       // the video sender exists once the call has negotiated
@@ -210,6 +220,22 @@ window.Broker = (function () {
       incoming.on('close', () => onEnd && onEnd('bye'));
       incoming.on('error', () => {});
     });
+
+    // leaving the page must tell the host, not wait for a socket timeout
+    const sayBye = () => {
+      try {
+        if (conn && conn.open) conn.send({ type: 'bye' });
+      } catch {
+        /* the socket is already gone */
+      }
+      try {
+        peer.destroy();
+      } catch {
+        /* ignore */
+      }
+    };
+    window.addEventListener('pagehide', sayBye);
+    window.addEventListener('beforeunload', sayBye);
 
     peer.on('error', (err) => {
       const type = (err && err.type) || 'error';

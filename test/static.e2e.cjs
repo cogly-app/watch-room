@@ -95,7 +95,12 @@ async function main() {
     await waitFor(() => host.$eval('#code', (e) => /^[A-Z2-9]{4}$/.test(e.textContent)), 30000, 'broker room code');
     const code = await host.$eval('#code', (e) => e.textContent.trim());
     const link = await host.$eval('#link', (e) => e.value);
-    results.room = { code, link };
+    const linkRowHidden = await host.$eval('#linkRow', (e) => e.hidden);
+    const noLinkShown = await host.$eval('#noLinkNote', (e) => !e.hidden);
+    results.room = { code, link, linkRowHidden, noLinkShown };
+    if (/127\.0\.0\.1|localhost/.test(link)) problems.push('localhost link handed to the host: ' + link);
+    // no local server and no public base here, so the host must lead with the code
+    if (!linkRowHidden || !noLinkShown) problems.push('host should lead with the code when there is no shareable base');
 
     const guest = await browser.newPage();
     await guest.setViewport({ width: 1180, height: 900 });
@@ -103,7 +108,7 @@ async function main() {
     guest.on('console', (m) => {
       if (m.type() === 'error' && !m.text().includes('404')) problems.push('guest console: ' + m.text());
     });
-    await guest.goto(link, { waitUntil: 'domcontentloaded' });
+    await guest.goto(base + '/guest.html?code=' + code, { waitUntil: 'domcontentloaded' });
     await guest.evaluate(() => {
       document.querySelector('#nameInput').value = 'ضيف بروكر';
     });

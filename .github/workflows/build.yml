@@ -51,6 +51,9 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Copy the web pages into the app assets
+        run: node build/sync-www.cjs
+
       - name: Unit tests (real WebViewAssetLoader against the app assets)
         working-directory: android
         run: gradle testDebugUnitTest --no-daemon --stacktrace

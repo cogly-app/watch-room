@@ -119,3 +119,13 @@ build/make-win.cjs     بناء تطبيق ويندوز (بيشتغل على ل�
 build/make-web.cjs     بناء نسخة المتصفح (بينزّل node.exe جوه الفولدر)
 test/                  الاختبارات الخمسة
 ```
+
+## بناء الـ APK
+صفحات الويب بتتنسخ جوه الأبلكيشن بأمر واحد قبل البناء:
+
+```
+node build/sync-www.cjs
+cd android && gradle testDebugUnitTest assembleDebug
+```
+
+مجلد `android/app/src/main/assets/www` ناتج من `public/` ومش بيتعدل بالإيد. الـ GitHub Action بينفذ نفس الخطوة لوحده.

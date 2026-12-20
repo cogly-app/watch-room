@@ -322,3 +322,24 @@ body.cinema .tap { border-radius: 0; }
 
 /* the hidden attribute must win over the button/input display rules */
 [hidden] { display: none !important; }
+
+/* the guest box takes a code or a pasted link, so it is a normal field, not a 4-letter slot */
+input.codebox {
+  flex: 1 1 220px;
+  font-size: 16px;
+  text-align: center;
+  padding: 14px 12px;
+  letter-spacing: 0;
+}
+
+/* waiting room: what a guest sees between joining and the first frame */
+.waiting { text-align: center; padding: 18px 8px 8px; }
+.dots { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
+.dots span {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--accent); opacity: .35;
+  animation: waitpulse 1.2s infinite ease-in-out;
+}
+.dots span:nth-child(2) { animation-delay: .2s; }
+.dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes waitpulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
