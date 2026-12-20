@@ -13,7 +13,10 @@
  * The film itself never touches the broker: it goes host -> guest directly over WebRTC.
  */
 window.Broker = (function () {
-  const PREFIX = 'wr-';
+  // The public PeerJS server is shared with every app that uses the library, so the peer id is
+  // namespaced: a bare 4-letter code could collide with an unrelated app's id. The code the
+  // host reads out is only the user-facing half; the id on the broker is PREFIX + code.
+  const PREFIX = 'turtlescinema-v1-';
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0, 1
 
   function newCode() {
@@ -57,8 +60,10 @@ window.Broker = (function () {
   /* -------------------------------------------------------------------- host -- */
 
   function host(opts) {
-    const { code, onGuest, onGuestLeft, onReady, onError, onPeerState } = opts;
-    const peer = new Peer(PREFIX + code, { debug: 0 });
+    const { onGuest, onGuestLeft, onReady, onError, onPeerState, onCodeChange } = opts;
+    let code = String(opts.code || '').toUpperCase();
+    let peer = null;
+    let codeAttempts = 0;
     const conns = new Map(); // guestId -> DataConnection
     const calls = new Map(); // guestId -> MediaConnection
     const last = new Map(); // guestId -> last outbound sample
@@ -66,10 +71,34 @@ window.Broker = (function () {
     let maxVideoBitrate = 3_000_000;
     let closed = false;
 
-    peer.on('open', () => onReady && onReady(code));
-    peer.on('error', (err) => onError && onError(err));
+    // A room code is only a name on the broker, and the broker refuses a name that is already
+    // open. If that happens the room takes another code and says so, instead of leaving the
+    // host waiting on a room nobody can reach.
+    function openPeer() {
+      peer = new Peer(PREFIX + code, { debug: 0 });
+      peer.on('open', () => onReady && onReady(code));
+      peer.on('error', (err) => {
+        const type = (err && err.type) || 'error';
+        if (type === 'unavailable-id' && !closed && codeAttempts < 5) {
+          codeAttempts++;
+          const dead = peer;
+          peer = null;
+          try {
+            dead.destroy();
+          } catch {
+            /* already gone */
+          }
+          let next = newCode();
+          while (next === code) next = newCode();
+          code = next;
+          if (onCodeChange) onCodeChange(code);
+          openPeer();
+          return;
+        }
+        onError && onError(err);
+      });
 
-    peer.on('connection', (conn) => {
+      peer.on('connection', (conn) => {
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'hello') {
@@ -91,7 +120,10 @@ window.Broker = (function () {
       };
       conn.on('close', gone);
       conn.on('error', gone);
-    });
+      });
+    }
+
+    openPeer();
 
     function endCall(id) {
       const call = calls.get(id);
@@ -266,5 +298,5 @@ window.Broker = (function () {
     };
   }
 
-  return { host, guest, newCode, sleep };
+  return { host, guest, newCode, sleep, PREFIX, peerId: (code) => PREFIX + String(code || '').toUpperCase() };
 })();

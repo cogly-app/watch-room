@@ -5,4 +5,4 @@
  * Leave it empty until GitHub Pages is on: then the host hands out the code on its own and
  * never a localhost link.
  */
-window.WR_PUBLIC_BASE = 'https://cogly-app.github.io/watch-room';
+window.WR_PUBLIC_BASE = '';

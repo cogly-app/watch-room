@@ -141,17 +141,8 @@
     await openBrokerRoom(capacity);
   }
 
-  /** broker mode: pick a code, open the peer, hand out the same links */
-  async function openBrokerRoom(capacity) {
-    const code = Broker.newCode();
-    state.code = code;
-    state.capacity = capacity;
-
-    $('#setupCard').hidden = true;
-    $('#roomUI').hidden = false;
-    $('#code').textContent = code;
-    if (DESKTOP) $('#testGuest').disabled = false;
-
+  /** the code and whatever link this host can honestly hand out */
+  async function publishShare(code) {
     // What the host can actually hand to a guest:
     //   1. the published page (config.js) once it exists — that one works from anywhere,
     //   2. otherwise the LAN address of this machine, labelled as same-Wi-Fi only,
@@ -201,12 +192,35 @@
     } else {
       $('#lanRow').hidden = true;
     }
+  }
+
+  /** broker mode: pick a code, open the peer, hand out the same links */
+  async function openBrokerRoom(capacity) {
+    const code = Broker.newCode();
+    state.code = code;
+    state.capacity = capacity;
+
+    $('#setupCard').hidden = true;
+    $('#roomUI').hidden = false;
+    $('#code').textContent = code;
+    if (DESKTOP) $('#testGuest').disabled = false;
+
+    await publishShare(code);
 
     state.broker = Broker.host({
       code,
-      onReady: () => {
+      onReady: (liveCode) => {
+        state.code = liveCode || code;
         setStatus('الأوضة مفتوحة. مستني الضيوف.', 'wait');
-        log('broker room ' + code + ' ready');
+        log('broker room ' + state.code + ' ready');
+      },
+      onCodeChange: async (freshCode) => {
+        // the code we picked was already open on the public broker: the room moved to a new one
+        state.code = freshCode;
+        $('#code').textContent = freshCode;
+        log('broker code was taken, moved to ' + freshCode);
+        setStatus('الكود اللي قبل كده كان محجوز على السيرفر، بقى ' + freshCode + '. ابعت الكود الجديد للضيوف.', 'wait');
+        await publishShare(freshCode);
       },
       onError: (err) => {
         const type = (err && err.type) || 'error';
@@ -392,12 +406,18 @@
           setStatus('مش لاقي المصدر ده. جرّب تاني.', 'bad');
           return;
         }
+        // only ask for system sound where the desktop shell actually captures it: asking on a
+        // platform without it comes back as NotAllowedError, which reads as "the host cancelled"
+        const wantAudio = desktopAudio;
         try {
-          stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+          stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: wantAudio });
         } catch (err) {
-          if (err.name === 'NotAllowedError') throw err;
-          log('display media with audio refused (' + err.name + '), retrying video only');
-          stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+          if (err.name === 'NotAllowedError' && wantAudio) {
+            log('screen sound refused (' + err.name + '), retrying video only');
+            stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+          } else {
+            throw err;
+          }
         }
       } else {
         stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
